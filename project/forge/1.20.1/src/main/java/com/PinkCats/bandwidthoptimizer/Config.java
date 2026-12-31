@@ -1,6 +1,7 @@
 package com.PinkCats.bandwidthoptimizer;
 
 import com.PinkCats.bandwidthoptimizer.channel.algorithm.ChannelTransportPayloadLimits;
+import com.PinkCats.bandwidthoptimizer.proxy.ProxyProtocolRuntimeConfig;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -14,6 +15,9 @@ public class Config {
 
     public static final ForgeConfigSpec.BooleanValue DEBUG_ANALYSIS;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> ADDITIONAL_PROXY_CONTROL_CHANNELS;
+    public static final ForgeConfigSpec.BooleanValue PROXY_PROTOCOL_ENABLED;
+    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> TRUSTED_PROXY_IPS;
+    public static final ForgeConfigSpec.BooleanValue LOG_FORWARDED_ADDRESSES;
 
     public static final ForgeConfigSpec.BooleanValue ENABLE_BATCH_TEMPLATE_DICTIONARY;
     public static final ForgeConfigSpec.BooleanValue ENABLE_PERSISTENT_RECIPE_DELTA;
@@ -32,7 +36,7 @@ public class Config {
     public static volatile boolean enableBatchTemplateDictionary = true;
     public static volatile boolean enablePersistentRecipeDelta = true;
     public static volatile boolean crossFrameEnabled = true;
-    public static volatile int batchStreamingZstdLevel = 4;
+    public static volatile int batchStreamingZstdLevel = 9;
     public static volatile int batchTemplateDictionaryMaxPacketBytes = 4096;
     public static volatile int batchTemplateDictionaryMaxEntries = 8192;
     public static volatile int batchTemplateDictionaryMaxPayloadBytes = 2097152;
@@ -44,11 +48,25 @@ public class Config {
     public static final ForgeConfigSpec.BooleanValue CHAT_CLIENT_ENABLED;
 
     static {
-        BUILDER.comment("Proxy Compatibility").push("proxy");
+        BUILDER.comment("Proxy Compatibility and Real IP").push("proxy");
 
         ADDITIONAL_PROXY_CONTROL_CHANNELS = BUILDER
                 .comment("Exact proxy channel IDs that bypass BO wrapping, e.g. example:sync. Reload with /bo reload.")
                 .defineListAllowEmpty(List.of("additional_control_channels"), List::of, value -> value instanceof String);
+
+        PROXY_PROTOCOL_ENABLED = BUILDER
+                .comment("Parse PROXY protocol v2 headers on server connections and restore the forwarded client address.")
+                .comment("Enable matching PROXY v2 output on the proxy (FRP: transport.proxyProtocolVersion = \"v2\"; HAProxy: send-proxy-v2).")
+                .define("proxy_protocol_enabled", false);
+
+        TRUSTED_PROXY_IPS = BUILDER
+                .comment("Proxy peer IP addresses allowed to supply a forwarded address, e.g. 127.0.0.1 or ::1.")
+                .comment("Connections without a PROXY v2 header pass through unchanged.")
+                .defineListAllowEmpty(List.of("trusted_proxy_ips"), () -> List.of("127.0.0.1", "::1"), value -> value instanceof String);
+
+        LOG_FORWARDED_ADDRESSES = BUILDER
+                .comment("Log each connection whose remote address is replaced by a forwarded PROXY v2 address.")
+                .define("log_forwarded_addresses", false);
 
         BUILDER.pop();
 
@@ -72,7 +90,7 @@ public class Config {
 
         BATCH_STREAMING_ZSTD_LEVEL = BUILDER
                 .comment("Zstd level for new sessions. Higher levels can cost more CPU.")
-                .defineInRange("batch_streaming_zstd_level", 4, 1, 20);
+                .defineInRange("batch_streaming_zstd_level", 9, 1, 20);
 
         BUILDER.pop();
 
@@ -136,6 +154,11 @@ public class Config {
                 BATCH_TEMPLATE_DICTIONARY_MAX_DIFF_RUNS.get(),
                 BATCH_TEMPLATE_DICTIONARY_MAX_CHANGED_BYTES.get()
         ).apply();
+        ProxyProtocolRuntimeConfig.update(
+                PROXY_PROTOCOL_ENABLED.get(),
+                TRUSTED_PROXY_IPS.get(),
+                LOG_FORWARDED_ADDRESSES.get()
+        );
     }
 
     public static final class RuntimeProperty {

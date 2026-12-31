@@ -101,7 +101,23 @@ BandwidthOptimizer 在 Minecraft 或加载器完成数据包编码后观察完�
 
 通用配置位于 `config/bandwidthoptimizer-common.toml`。修改后重启，模板字典开关和容量限制请保持双端一致。Fabric 会保留现有文件，缺少的键使用默认值。
 
-`[streaming-zstd]` 下的 `cross_frame_enabled` 默认为 `true`，控制新连接的出站压缩是否跨帧复用历史。设为 `false` 仍会逐帧压缩。`-Dbandwidthoptimizer.streamingZstd` 优先于此项。`batch_streaming_zstd_level` 默认为 4，可选 1 到 20。
+`[streaming-zstd]` 下的 `cross_frame_enabled` 默认为 `true`，控制新连接的出站压缩是否跨帧复用历史。设为 `false` 仍会逐帧压缩。`-Dbandwidthoptimizer.streamingZstd` 优先于此项。`batch_streaming_zstd_level` 默认值为 9（本分支 Forge 1.20.1 构建；上游其他版本为 4），可选 1 到 20。
+
+### 真实客户端 IP（PROXY protocol v2，Forge 1.20.1）
+
+服务端位于 FRP、HAProxy 等支持 PROXY protocol v2 的 TCP 代理之后时，可在 `config/bandwidthoptimizer-common.toml` 的 `[proxy]` 段开启：
+
+```toml
+[proxy]
+    proxy_protocol_enabled = true
+    trusted_proxy_ips = ["127.0.0.1", "::1"]
+    log_forwarded_addresses = false
+```
+
+- 仅支持 PROXY protocol v2（二进制头）；解析成功后 `Connection.getRemoteAddress()` 返回真实客户端地址（用于登录日志、IP 封禁以及读取该地址的模组）。
+- `trusted_proxy_ips` 填写可信代理的精确 IP（如 `127.0.0.1`、`::1`）；仅接受来自可信代理的协议头，其他来源伪造的头会被拒绝并断开连接。
+- 不带协议头的连接（直连/局域网）原样透传；代理端需发送 v2 头：FRP 在 `frpc.toml` 设置 `transport.proxyProtocolVersion = "v2"`，HAProxy 使用 `send-proxy-v2`。
+- 默认关闭，修改后对新建立的连接生效。
 
 旧的 `enable_batch_streaming_zstd` 默认值不代表实际运行状态，升级时不会沿用。旧版的单次压缩、引用去重、SHA-256 字典、异步编码和周期统计日志选项均已移除。旧文件中的对应键可删除。
 

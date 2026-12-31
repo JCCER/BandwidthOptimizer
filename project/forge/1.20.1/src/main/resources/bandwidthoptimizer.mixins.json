@@ -20,6 +20,7 @@
     "minecraft.ClientboundCustomPayloadPacketAccessor",
     "minecraft.ConnectionAccessor",
     "minecraft.ConnectionBandwidthStatsMixin",
+    "minecraft.ConnectionRealIpMixin",
     "minecraft.ConnectionSendBoundaryMixin",
     "minecraft.DistanceManagerTicketThrottleMixin",
     "minecraft.InternetProbeFrameDecoderMixin",

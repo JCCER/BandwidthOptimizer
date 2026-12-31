@@ -169,7 +169,32 @@ Under `[streaming-zstd]`, `cross_frame_enabled` defaults to `true` and controls
 whether new connections reuse outbound compression history across frames. Set it
 to `false` to compress each frame independently. The JVM property
 `-Dbandwidthoptimizer.streamingZstd` takes precedence. The compression level
-`batch_streaming_zstd_level` defaults to 4 and accepts values from 1 to 20.
+`batch_streaming_zstd_level` defaults to 9 in this Forge 1.20.1 fork build
+(upstream default is 4) and accepts values from 1 to 20.
+
+### Real Client IP (PROXY protocol v2, Forge 1.20.1)
+
+When the server runs behind a TCP proxy that supports PROXY protocol v2 such as
+FRP or HAProxy, enable it in the `[proxy]` section of
+`config/bandwidthoptimizer-common.toml`:
+
+```toml
+[proxy]
+    proxy_protocol_enabled = true
+    trusted_proxy_ips = ["127.0.0.1", "::1"]
+    log_forwarded_addresses = false
+```
+
+- Only PROXY protocol v2 (binary header) is supported. Once parsed,
+  `Connection.getRemoteAddress()` returns the real client address for login
+  logs, IP bans, and mods reading that address.
+- `trusted_proxy_ips` takes exact proxy IP addresses such as `127.0.0.1` or
+  `::1`. Only headers from trusted peers are accepted; forged headers from other
+  peers are rejected and the connection is closed.
+- Connections without a header (direct/LAN) pass through unchanged. Configure
+  the proxy to send a v2 header: set `transport.proxyProtocolVersion = "v2"` in
+  `frpc.toml` for FRP, or use `send-proxy-v2` in HAProxy.
+- Disabled by default; changes apply to newly established connections.
 
 The old `enable_batch_streaming_zstd` default did not reflect actual behavior,
 so upgrades ignore it. You can remove that key and the obsolete one-shot Zstd,

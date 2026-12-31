@@ -536,3 +536,12 @@ tasks.register('runTransportRuntimeFailureReasonRegression', JavaExec) {
             'com.PinkCats.bandwidthoptimizer.channel.TransportRuntimeFailureReasonRegressionMain'
     )
 }
+
+tasks.register('runProxyProtocolRegression', JavaExec) {
+    configureTestJavaExecTask(
+            delegate,
+            'verification',
+            'Verifies PROXY protocol v2 real-IP parsing, trusted proxy matching and pass-through behavior.',
+            'com.PinkCats.bandwidthoptimizer.proxy.ProxyProtocolRegressionMain'
+    )
+}
